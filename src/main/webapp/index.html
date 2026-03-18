@@ -1,13 +1,885 @@
 <!DOCTYPE html>
-<html lang="">
-  <head>
-    <meta charset="UTF-8">
-    <link rel="icon" href="/favicon.ico">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vite App</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Departments — LLM University</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet" />
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --navy:    #0B1E3D;
+            --gold:    #C9A84C;
+            --gold-lt: #E2C97E;
+            --cream:   #F7F3EC;
+            --sand:    #EDE6D9;
+            --ink:     #1A1A2E;
+            --muted:   #6B7280;
+            --white:   #FFFFFF;
+            --radius:  14px;
+            --shadow:  0 8px 32px rgba(11,30,61,0.12);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--cream);
+            color: var(--ink);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position: sticky; top: 0; z-index: 100;
+            background: var(--navy);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 40px;
+            height: 64px;
+            box-shadow: 0 2px 16px rgba(11,30,61,0.3);
+        }
+        .nav-brand {
+            display: flex; align-items: center; gap: 12px;
+        }
+        .nav-logo {
+            width: 38px; height: 38px;
+            background: var(--gold);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'DM Serif Display', serif;
+            font-size: 18px; color: var(--navy); font-weight: bold;
+        }
+        .nav-name {
+            font-family: 'DM Serif Display', serif;
+            font-size: 18px; color: var(--white); letter-spacing: 0.02em;
+        }
+        .nav-links { display: flex; gap: 28px; }
+        .nav-links a {
+            color: rgba(255,255,255,0.72); font-size: 14px; font-weight: 500;
+            text-decoration: none; letter-spacing: 0.03em;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover, .nav-links a.active { color: var(--gold); }
+
+        /* ── HERO ── */
+        .hero {
+            background: var(--navy);
+            padding: 80px 40px 100px;
+            position: relative; overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute; inset: 0;
+            background:
+                    radial-gradient(ellipse 60% 80% at 80% 50%, rgba(201,168,76,0.12) 0%, transparent 70%),
+                    radial-gradient(ellipse 40% 60% at 10% 80%, rgba(201,168,76,0.07) 0%, transparent 60%);
+            pointer-events: none;
+        }
+        .hero-grid {
+            display: grid; grid-template-columns: 1fr 1fr;
+            align-items: center; gap: 60px;
+            max-width: 1100px; margin: 0 auto;
+            position: relative; z-index: 1;
+        }
+        .hero-eyebrow {
+            font-size: 11px; font-weight: 600; letter-spacing: 0.2em;
+            color: var(--gold); text-transform: uppercase; margin-bottom: 20px;
+        }
+        .hero h1 {
+            font-family: 'DM Serif Display', serif;
+            font-size: clamp(36px, 5vw, 58px);
+            color: var(--white); line-height: 1.12; margin-bottom: 20px;
+        }
+        .hero h1 em { color: var(--gold); font-style: italic; }
+        .hero-sub {
+            font-size: 16px; color: rgba(255,255,255,0.65);
+            line-height: 1.7; max-width: 440px; margin-bottom: 36px;
+        }
+        .hero-cta {
+            display: inline-flex; align-items: center; gap: 10px;
+            background: var(--gold); color: var(--navy);
+            padding: 14px 28px; border-radius: 40px;
+            font-weight: 600; font-size: 14px; letter-spacing: 0.03em;
+            text-decoration: none; cursor: pointer; border: none;
+            transition: background 0.2s, transform 0.15s;
+        }
+        .hero-cta:hover { background: var(--gold-lt); transform: translateY(-2px); }
+
+        .hero-stats {
+            display: grid; grid-template-columns: repeat(2,1fr); gap: 16px;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(201,168,76,0.2);
+            border-radius: var(--radius);
+            padding: 28px 24px;
+            transition: background 0.2s;
+        }
+        .stat-card:hover { background: rgba(255,255,255,0.1); }
+        .stat-num {
+            font-family: 'DM Serif Display', serif;
+            font-size: 40px; color: var(--gold); line-height: 1;
+            margin-bottom: 6px;
+        }
+        .stat-label { font-size: 13px; color: rgba(255,255,255,0.55); letter-spacing: 0.04em; }
+
+        /* ── SEARCH / FILTER ── */
+        .controls {
+            max-width: 1100px; margin: -32px auto 0;
+            padding: 0 40px;
+            position: relative; z-index: 10;
+        }
+        .controls-card {
+            background: var(--white);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px 24px;
+            display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+        }
+        .search-wrap {
+            position: relative; flex: 1; min-width: 220px;
+        }
+        .search-icon {
+            position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+            color: var(--muted); font-size: 16px; pointer-events: none;
+        }
+        .search-input {
+            width: 100%; padding: 12px 12px 12px 40px;
+            border: 1.5px solid #E5E7EB; border-radius: 8px;
+            font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--ink);
+            outline: none; background: var(--cream);
+            transition: border-color 0.2s;
+        }
+        .search-input:focus { border-color: var(--gold); }
+        .filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+        .ftab {
+            padding: 9px 18px; border-radius: 40px;
+            font-size: 13px; font-weight: 500; cursor: pointer;
+            border: 1.5px solid #E5E7EB;
+            background: transparent; color: var(--muted);
+            transition: all 0.18s;
+        }
+        .ftab.active, .ftab:hover {
+            background: var(--navy); color: var(--white); border-color: var(--navy);
+        }
+        .result-count {
+            font-size: 13px; color: var(--muted);
+            white-space: nowrap; margin-left: auto;
+        }
+
+        /* ── DEPARTMENT GRID ── */
+        .section {
+            max-width: 1100px; margin: 0 auto;
+            padding: 56px 40px 80px;
+        }
+        .section-header {
+            display: flex; align-items: baseline; justify-content: space-between;
+            margin-bottom: 36px;
+        }
+        .section-title {
+            font-family: 'DM Serif Display', serif;
+            font-size: 28px; color: var(--navy);
+        }
+        .view-toggle { display: flex; gap: 6px; }
+        .vbtn {
+            width: 34px; height: 34px; border-radius: 7px;
+            border: 1.5px solid #E5E7EB;
+            background: transparent; cursor: pointer; color: var(--muted);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; transition: all 0.15s;
+        }
+        .vbtn.active, .vbtn:hover {
+            background: var(--navy); color: var(--white); border-color: var(--navy);
+        }
+
+        .dept-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 22px;
+        }
+        .dept-grid.list-view {
+            grid-template-columns: 1fr;
+        }
+
+        /* ── DEPT CARD ── */
+        .dept-card {
+            background: var(--white);
+            border-radius: var(--radius);
+            box-shadow: 0 2px 12px rgba(11,30,61,0.07);
+            overflow: hidden; cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1.5px solid transparent;
+            animation: fadeUp 0.4s ease both;
+        }
+        .dept-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow);
+            border-color: var(--gold);
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-accent {
+            height: 6px;
+        }
+        .card-body { padding: 24px; }
+        .card-icon {
+            width: 48px; height: 48px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; margin-bottom: 16px;
+        }
+        .card-head {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            gap: 8px; margin-bottom: 10px;
+        }
+        .card-name {
+            font-family: 'DM Serif Display', serif;
+            font-size: 18px; color: var(--navy); line-height: 1.3;
+        }
+        .badge {
+            font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+            padding: 4px 10px; border-radius: 20px; white-space: nowrap;
+            text-transform: uppercase; flex-shrink: 0; margin-top: 3px;
+        }
+        .badge-stem  { background: #DBEAFE; color: #1E40AF; }
+        .badge-hum   { background: #FCE7F3; color: #9D174D; }
+        .badge-soc   { background: #D1FAE5; color: #065F46; }
+        .badge-bus   { background: #FEF3C7; color: #92400E; }
+        .badge-arts  { background: #EDE9FE; color: #5B21B6; }
+        .badge-health{ background: #FFEDD5; color: #9A3412; }
+
+        .card-desc {
+            font-size: 13.5px; color: var(--muted); line-height: 1.65;
+            margin-bottom: 18px;
+        }
+        .card-meta {
+            display: flex; gap: 16px; flex-wrap: wrap;
+            padding-top: 16px; border-top: 1px solid var(--sand);
+        }
+        .meta-item { display: flex; align-items: center; gap: 6px; }
+        .meta-icon { font-size: 13px; }
+        .meta-text { font-size: 12px; color: var(--muted); }
+
+        .card-footer {
+            padding: 14px 24px;
+            background: var(--cream);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .card-hod { font-size: 12px; color: var(--muted); }
+        .card-hod strong { color: var(--navy); }
+        .card-link {
+            font-size: 12px; font-weight: 600; color: var(--navy);
+            display: flex; align-items: center; gap: 4px;
+            text-decoration: none; letter-spacing: 0.03em;
+            transition: color 0.15s;
+        }
+        .card-link:hover { color: var(--gold); }
+
+        /* ── LIST VIEW override ── */
+        .list-view .dept-card {
+            display: flex; align-items: stretch;
+        }
+        .list-view .card-accent {
+            width: 6px; height: auto; flex-shrink: 0;
+        }
+        .list-view .card-body {
+            flex: 1; display: flex; align-items: center; gap: 20px; padding: 18px 24px;
+        }
+        .list-view .card-icon { margin-bottom: 0; flex-shrink: 0; }
+        .list-view .card-info { flex: 1; }
+        .list-view .card-head { margin-bottom: 4px; }
+        .list-view .card-desc { margin-bottom: 0; }
+        .list-view .card-meta { border-top: none; padding-top: 0; }
+        .list-view .card-footer { padding: 18px 24px; flex-direction: column; align-items: flex-end; gap: 8px; }
+
+        /* ── MODAL ── */
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: 200;
+            background: rgba(11,30,61,0.55);
+            display: flex; align-items: center; justify-content: center;
+            padding: 24px;
+            backdrop-filter: blur(4px);
+        }
+        .modal {
+            background: var(--white);
+            border-radius: 20px;
+            max-width: 640px; width: 100%;
+            max-height: 90vh; overflow-y: auto;
+            box-shadow: 0 24px 60px rgba(11,30,61,0.3);
+            animation: modalIn 0.25s ease;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(12px); }
+            to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-banner {
+            height: 180px;
+            display: flex; align-items: flex-end;
+            padding: 24px;
+            position: relative;
+        }
+        .modal-banner-overlay {
+            position: absolute; inset: 0; border-radius: 20px 20px 0 0;
+            background: linear-gradient(to top, rgba(11,30,61,0.7), transparent);
+        }
+        .modal-icon-lg {
+            width: 64px; height: 64px; border-radius: 16px;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(8px);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 32px; z-index: 1;
+        }
+        .modal-title-block { z-index: 1; margin-left: 16px; }
+        .modal-name {
+            font-family: 'DM Serif Display', serif;
+            font-size: 24px; color: var(--white); line-height: 1.2;
+        }
+        .modal-cat { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 4px; }
+        .modal-close {
+            position: absolute; top: 16px; right: 16px; z-index: 2;
+            width: 34px; height: 34px; border-radius: 50%;
+            background: rgba(255,255,255,0.15); backdrop-filter: blur(8px);
+            border: none; color: var(--white); cursor: pointer;
+            font-size: 18px; display: flex; align-items: center; justify-content: center;
+            transition: background 0.15s;
+        }
+        .modal-close:hover { background: rgba(255,255,255,0.3); }
+        .modal-content { padding: 28px; }
+        .modal-section-title {
+            font-size: 11px; font-weight: 600; letter-spacing: 0.15em;
+            text-transform: uppercase; color: var(--muted);
+            margin-bottom: 10px; margin-top: 20px;
+        }
+        .modal-desc { font-size: 14.5px; color: var(--ink); line-height: 1.75; }
+        .modal-stats {
+            display: grid; grid-template-columns: repeat(3,1fr); gap: 12px;
+            margin-top: 10px;
+        }
+        .mstat {
+            background: var(--cream); border-radius: 10px;
+            padding: 16px; text-align: center;
+        }
+        .mstat-num {
+            font-family: 'DM Serif Display', serif;
+            font-size: 26px; color: var(--navy); display: block;
+        }
+        .mstat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+        .modal-programs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .prog-chip {
+            padding: 7px 14px; border-radius: 20px;
+            border: 1.5px solid #E5E7EB;
+            font-size: 12px; color: var(--ink);
+        }
+        .modal-faculty { margin-top: 10px; }
+        .faculty-row {
+            display: flex; align-items: center; gap: 14px;
+            padding: 12px 0; border-bottom: 1px solid var(--sand);
+        }
+        .faculty-row:last-child { border-bottom: none; }
+        .fav-avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 15px; flex-shrink: 0;
+            color: var(--white);
+        }
+        .fav-name { font-size: 14px; font-weight: 500; color: var(--ink); }
+        .fav-role { font-size: 12px; color: var(--muted); }
+        .modal-actions {
+            display: flex; gap: 12px; margin-top: 28px;
+        }
+        .btn-primary {
+            flex: 1; padding: 14px; border-radius: 10px;
+            background: var(--navy); color: var(--white);
+            border: none; font-family: 'DM Sans', sans-serif;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-primary:hover { background: #162F5C; }
+        .btn-outline {
+            flex: 1; padding: 14px; border-radius: 10px;
+            background: transparent; color: var(--navy);
+            border: 1.5px solid #D1D5DB;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .btn-outline:hover { border-color: var(--navy); }
+
+        /* ── EMPTY STATE ── */
+        .empty {
+            text-align: center; padding: 80px 0; color: var(--muted);
+        }
+        .empty-icon { font-size: 48px; margin-bottom: 16px; }
+        .empty h3 {
+            font-family: 'DM Serif Display', serif;
+            font-size: 22px; color: var(--navy); margin-bottom: 8px;
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            background: var(--navy);
+            padding: 40px; text-align: center;
+        }
+        .footer-name {
+            font-family: 'DM Serif Display', serif;
+            font-size: 22px; color: var(--white); margin-bottom: 10px;
+        }
+        .footer-tagline { font-size: 13px; color: rgba(255,255,255,0.45); }
+        .footer-divider {
+            width: 48px; height: 2px; background: var(--gold);
+            margin: 18px auto;
+        }
+        .footer-links { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
+        .footer-links a {
+            font-size: 12px; color: rgba(255,255,255,0.5);
+            text-decoration: none; letter-spacing: 0.05em;
+            text-transform: uppercase; transition: color 0.2s;
+        }
+        .footer-links a:hover { color: var(--gold); }
+
+        /* ── RESPONSIVE ── */
+        @media(max-width:768px){
+            nav { padding: 0 20px; }
+            .nav-links { display: none; }
+            .hero { padding: 52px 20px 80px; }
+            .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+            .controls { padding: 0 20px; }
+            .section { padding: 48px 20px 60px; }
+            footer { padding: 32px 20px; }
+            .modal-stats { grid-template-columns: repeat(2,1fr); }
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+
+    <!-- NAV -->
+    <nav>
+        <div class="nav-brand">
+            <div class="nav-logo">LLM</div>
+            <span class="nav-name">LLM University</span>
+        </div>
+        <div class="nav-links">
+            <a href="#">Home</a>
+            <a href="#" class="active">Departments</a>
+            <a href="#">Admissions</a>
+            <a href="#">Research</a>
+            <a href="#">Faculty</a>
+            <a href="#">Contact</a>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-grid">
+            <div>
+                <p class="hero-eyebrow">Academic Departments</p>
+                <h1>Shaping <em>Minds</em> Across Every Discipline</h1>
+                <p class="hero-sub">Explore {{ departments.length }} world-class departments united by a commitment to discovery, innovation, and excellence in education.</p>
+                <button class="hero-cta" @click="scrollToGrid">
+                    Explore Departments
+                    <span>↓</span>
+                </button>
+            </div>
+            <div class="hero-stats">
+                <div class="stat-card">
+                    <div class="stat-num">{{ departments.length }}</div>
+                    <div class="stat-label">Departments</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">{{ totalFaculty }}</div>
+                    <div class="stat-label">Faculty Members</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">{{ totalStudents.toLocaleString() }}</div>
+                    <div class="stat-label">Students Enrolled</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">{{ totalPrograms }}</div>
+                    <div class="stat-label">Degree Programs</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CONTROLS -->
+    <div class="controls">
+        <div class="controls-card">
+            <div class="search-wrap">
+                <span class="search-icon">🔍</span>
+                <input
+                        class="search-input"
+                        type="text"
+                        v-model="search"
+                        placeholder="Search departments…"
+                />
+            </div>
+            <div class="filter-tabs">
+                <button
+                        v-for="cat in categories"
+                        :key="cat"
+                        class="ftab"
+                        :class="{ active: activeCategory === cat }"
+                        @click="activeCategory = cat"
+                >{{ cat }}</button>
+            </div>
+            <span class="result-count">{{ filteredDepartments.length }} result{{ filteredDepartments.length !== 1 ? 's' : '' }}</span>
+        </div>
+    </div>
+
+    <!-- DEPARTMENT GRID -->
+    <main class="section" id="dept-grid">
+        <div class="section-header">
+            <h2 class="section-title">All Departments</h2>
+            <div class="view-toggle">
+                <button class="vbtn" :class="{ active: view === 'grid' }" @click="view = 'grid'" title="Grid view">⊞</button>
+                <button class="vbtn" :class="{ active: view === 'list' }" @click="view = 'list'" title="List view">☰</button>
+            </div>
+        </div>
+
+        <div v-if="filteredDepartments.length" class="dept-grid" :class="{ 'list-view': view === 'list' }">
+            <div
+                    v-for="(dept, i) in filteredDepartments"
+                    :key="dept.id"
+                    class="dept-card"
+                    :style="{ animationDelay: (i * 0.06) + 's' }"
+                    @click="openModal(dept)"
+            >
+                <div class="card-accent" :style="{ background: dept.color }"></div>
+                <div class="card-body">
+                    <div class="card-icon" :style="{ background: dept.color + '22' }">{{ dept.icon }}</div>
+                    <div class="card-info">
+                        <div class="card-head">
+                            <h3 class="card-name">{{ dept.name }}</h3>
+                            <span class="badge" :class="badgeClass(dept.category)">{{ dept.category }}</span>
+                        </div>
+                        <p class="card-desc">{{ dept.shortDesc }}</p>
+                        <div class="card-meta">
+                            <div class="meta-item">
+                                <span class="meta-icon">👩‍🏫</span>
+                                <span class="meta-text">{{ dept.faculty }} Faculty</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-icon">🎓</span>
+                                <span class="meta-text">{{ dept.students.toLocaleString() }} Students</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-icon">📚</span>
+                                <span class="meta-text">{{ dept.programs.length }} Programs</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span class="card-hod">HOD: <strong>{{ dept.hod }}</strong></span>
+                    <a class="card-link" @click.stop="openModal(dept)">View Details →</a>
+                </div>
+            </div>
+        </div>
+
+        <div v-else class="empty">
+            <div class="empty-icon">🔎</div>
+            <h3>No departments found</h3>
+            <p>Try adjusting your search or filter.</p>
+        </div>
+    </main>
+
+    <!-- MODAL -->
+    <transition name="fade">
+        <div class="modal-overlay" v-if="selected" @click.self="closeModal">
+            <div class="modal">
+                <div class="modal-banner" :style="{ background: 'linear-gradient(135deg, ' + selected.color + 'CC, ' + selected.color + '88)' }">
+                    <div class="modal-banner-overlay"></div>
+                    <button class="modal-close" @click="closeModal">✕</button>
+                    <div class="modal-icon-lg">{{ selected.icon }}</div>
+                    <div class="modal-title-block">
+                        <div class="modal-name">{{ selected.name }}</div>
+                        <div class="modal-cat">{{ selected.category }} · Est. {{ selected.established }}</div>
+                    </div>
+                </div>
+                <div class="modal-content">
+                    <p class="modal-section-title">About the Department</p>
+                    <p class="modal-desc">{{ selected.desc }}</p>
+
+                    <p class="modal-section-title">At a Glance</p>
+                    <div class="modal-stats">
+                        <div class="mstat">
+                            <span class="mstat-num">{{ selected.faculty }}</span>
+                            <span class="mstat-lbl">Faculty</span>
+                        </div>
+                        <div class="mstat">
+                            <span class="mstat-num">{{ selected.students.toLocaleString() }}</span>
+                            <span class="mstat-lbl">Students</span>
+                        </div>
+                        <div class="mstat">
+                            <span class="mstat-num">{{ selected.programs.length }}</span>
+                            <span class="mstat-lbl">Programs</span>
+                        </div>
+                    </div>
+
+                    <p class="modal-section-title">Degree Programs</p>
+                    <div class="modal-programs">
+                        <span class="prog-chip" v-for="p in selected.programs" :key="p">{{ p }}</span>
+                    </div>
+
+                    <p class="modal-section-title">Key Faculty</p>
+                    <div class="modal-faculty">
+                        <div class="faculty-row" v-for="f in selected.keyFaculty" :key="f.name">
+                            <div class="fav-avatar" :style="{ background: selected.color }">{{ f.name[0] }}</div>
+                            <div>
+                                <div class="fav-name">{{ f.name }}</div>
+                                <div class="fav-role">{{ f.role }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button class="btn-primary">Apply Now</button>
+                        <button class="btn-outline">Download Brochure</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-name">LLM University</div>
+        <div class="footer-tagline">Knowledge • Innovation • Excellence</div>
+        <div class="footer-divider"></div>
+        <div class="footer-links">
+            <a href="#">About</a>
+            <a href="#">Departments</a>
+            <a href="#">Research</a>
+            <a href="#">Alumni</a>
+            <a href="#">Careers</a>
+            <a href="#">Privacy</a>
+        </div>
+    </footer>
+
+</div>
+
+<script>
+    const { createApp } = Vue;
+
+    createApp({
+        data() {
+            return {
+                search: '',
+                activeCategory: 'All',
+                view: 'grid',
+                selected: null,
+                categories: ['All', 'STEM', 'Humanities', 'Social Sciences', 'Business', 'Arts', 'Health'],
+                departments: [
+                    {
+                        id: 1,
+                        name: 'Computer Science & Engineering',
+                        category: 'STEM',
+                        icon: '💻',
+                        color: '#2563EB',
+                        established: 1978,
+                        shortDesc: 'Pioneering AI, systems, and software engineering research shaping the digital future.',
+                        desc: 'The Department of Computer Science & Engineering is a leading hub for cutting-edge research in artificial intelligence, machine learning, distributed systems, and human-computer interaction. Our graduates lead innovation at the world\'s top technology companies and research institutions.',
+                        faculty: 42,
+                        students: 3200,
+                        hod: 'Prof. Anita Ramirez',
+                        programs: ['B.Sc. Computer Science', 'B.Eng. Software Engineering', 'M.Sc. Artificial Intelligence', 'M.Sc. Data Science', 'Ph.D. Computer Science'],
+                        keyFaculty: [
+                            { name: 'Anita Ramirez', role: 'Head of Department · AI & NLP' },
+                            { name: 'Dr. James Okonkwo', role: 'Professor · Distributed Systems' },
+                            { name: 'Dr. Sarah Lin', role: 'Associate Prof. · Computer Vision' },
+                        ]
+                    },
+                    {
+                        id: 2,
+                        name: 'Physics & Astronomy',
+                        category: 'STEM',
+                        icon: '🔭',
+                        color: '#7C3AED',
+                        established: 1901,
+                        shortDesc: 'Exploring the cosmos from quantum particles to galactic structures.',
+                        desc: 'With state-of-the-art laboratories and access to national observatories, our Physics & Astronomy department pushes the boundaries of human knowledge. Research spans quantum mechanics, astrophysics, condensed matter, and experimental particle physics.',
+                        faculty: 36,
+                        students: 1800,
+                        hod: 'Prof. Elena Vasquez',
+                        programs: ['B.Sc. Physics', 'B.Sc. Astrophysics', 'M.Sc. Quantum Physics', 'M.Sc. Astronomy', 'Ph.D. Physics'],
+                        keyFaculty: [
+                            { name: 'Elena Vasquez', role: 'Head of Department · Astrophysics' },
+                            { name: 'Dr. Marcus Thornton', role: 'Professor · Quantum Mechanics' },
+                            { name: 'Dr. Yuki Tanaka', role: 'Assistant Prof. · Cosmology' },
+                        ]
+                    },
+                    {
+                        id: 3,
+                        name: 'Economics & Finance',
+                        category: 'Business',
+                        icon: '📈',
+                        color: '#D97706',
+                        established: 1925,
+                        shortDesc: 'Rigorous quantitative and policy research for a complex global economy.',
+                        desc: 'The Department of Economics & Finance blends theoretical rigor with empirical methods to address pressing global challenges — from income inequality and monetary policy to behavioral economics and financial markets. Graduates enter top banks, consultancies, and policy institutions worldwide.',
+                        faculty: 28,
+                        students: 2700,
+                        hod: 'Prof. David Kimani',
+                        programs: ['B.Sc. Economics', 'B.Sc. Finance', 'M.Sc. Financial Economics', 'MBA (Finance Track)', 'Ph.D. Economics'],
+                        keyFaculty: [
+                            { name: 'David Kimani', role: 'Head of Department · Macroeconomics' },
+                            { name: 'Dr. Priya Mehta', role: 'Professor · Behavioral Economics' },
+                            { name: 'Dr. Lucas Ferreira', role: 'Associate Prof. · Econometrics' },
+                        ]
+                    },
+                    {
+                        id: 4,
+                        name: 'English Literature & Creative Writing',
+                        category: 'Humanities',
+                        icon: '📖',
+                        color: '#DC2626',
+                        established: 1895,
+                        shortDesc: 'A vibrant community of writers, critics, and scholars exploring language and narrative.',
+                        desc: 'One of the most storied departments in the university, English Literature & Creative Writing fosters deep reading, critical thinking, and expressive writing. From Renaissance drama to contemporary postcolonial fiction, students engage with the full breadth of literary traditions.',
+                        faculty: 22,
+                        students: 1500,
+                        hod: 'Prof. Caroline Hughes',
+                        programs: ['B.A. English Literature', 'B.A. Creative Writing', 'M.A. Literary Studies', 'M.F.A. Creative Writing', 'Ph.D. English'],
+                        keyFaculty: [
+                            { name: 'Caroline Hughes', role: 'Head of Department · Victorian Literature' },
+                            { name: 'Dr. Kofi Asante', role: 'Professor · Postcolonial Studies' },
+                            { name: 'Dr. Maria Delgado', role: 'Associate Prof. · Poetry & Fiction' },
+                        ]
+                    },
+                    {
+                        id: 5,
+                        name: 'Biomedical Sciences',
+                        category: 'Health',
+                        icon: '🧬',
+                        color: '#059669',
+                        established: 1952,
+                        shortDesc: 'Bridging molecular biology and clinical medicine to accelerate therapeutic breakthroughs.',
+                        desc: 'The Department of Biomedical Sciences is at the forefront of life-sciences research, from genomics and cell biology to drug discovery and regenerative medicine. Equipped with advanced wet labs, imaging facilities, and industry partnerships, students conduct research with real-world impact.',
+                        faculty: 54,
+                        students: 2900,
+                        hod: 'Prof. Nadia Al-Hassan',
+                        programs: ['B.Sc. Biomedical Sciences', 'B.Sc. Molecular Biology', 'M.Sc. Pharmacology', 'M.Sc. Genetics & Genomics', 'Ph.D. Biomedical Sciences'],
+                        keyFaculty: [
+                            { name: 'Nadia Al-Hassan', role: 'Head of Department · Immunology' },
+                            { name: 'Dr. Robert Park', role: 'Professor · Cancer Biology' },
+                            { name: 'Dr. Amara Diallo', role: 'Associate Prof. · Neuroscience' },
+                        ]
+                    },
+                    {
+                        id: 6,
+                        name: 'Psychology & Cognitive Science',
+                        category: 'Social Sciences',
+                        icon: '🧠',
+                        color: '#0891B2',
+                        established: 1937,
+                        shortDesc: 'Understanding the mind through experimental, clinical, and computational lenses.',
+                        desc: 'An interdisciplinary department spanning clinical psychology, cognitive neuroscience, social psychology, and human factors. Our research informs mental health treatments, AI design, and public policy. Students gain hands-on experience in labs and clinical settings from their first year.',
+                        faculty: 30,
+                        students: 2100,
+                        hod: 'Prof. Isabelle Fontaine',
+                        programs: ['B.Sc. Psychology', 'B.Sc. Cognitive Science', 'M.Sc. Clinical Psychology', 'M.Sc. Neuropsychology', 'Ph.D. Psychology'],
+                        keyFaculty: [
+                            { name: 'Isabelle Fontaine', role: 'Head of Department · Social Cognition' },
+                            { name: 'Dr. Ahmed Siddiqui', role: 'Professor · Clinical Psychology' },
+                            { name: 'Dr. Lena Brandt', role: 'Associate Prof. · Cognitive Neuroscience' },
+                        ]
+                    },
+                    {
+                        id: 7,
+                        name: 'Architecture & Urban Design',
+                        category: 'Arts',
+                        icon: '🏛️',
+                        color: '#BE185D',
+                        established: 1963,
+                        shortDesc: 'Designing the built environment with creativity, sustainability, and social purpose.',
+                        desc: 'Our Architecture & Urban Design department empowers students to reimagine cities and spaces. Studios are organized around real-world briefs, collaborating with municipalities, NGOs, and design firms. Research focuses on sustainable urbanism, heritage conservation, and computational design.',
+                        faculty: 25,
+                        students: 1200,
+                        hod: 'Prof. Omar Shaikh',
+                        programs: ['B.Arch. Architecture', 'M.Arch. Advanced Architecture', 'M.Des. Urban Design', 'M.Sc. Sustainable Built Environment', 'Ph.D. Architecture'],
+                        keyFaculty: [
+                            { name: 'Omar Shaikh', role: 'Head of Department · Urban Design' },
+                            { name: 'Dr. Clara Nwosu', role: 'Professor · Architectural Theory' },
+                            { name: 'Dr. Jin Wei', role: 'Associate Prof. · Parametric Design' },
+                        ]
+                    },
+                    {
+                        id: 8,
+                        name: 'Mathematics & Statistics',
+                        category: 'STEM',
+                        icon: '📐',
+                        color: '#0D9488',
+                        established: 1890,
+                        shortDesc: 'Pure and applied mathematics powering science, technology, and policy.',
+                        desc: 'One of the university\'s founding departments, Mathematics & Statistics covers pure mathematics, applied analysis, probability theory, and statistical methods. Our researchers collaborate broadly — from theoretical physicists and genomics labs to financial engineers and epidemiologists.',
+                        faculty: 38,
+                        students: 2000,
+                        hod: 'Prof. Lars Andersen',
+                        programs: ['B.Sc. Mathematics', 'B.Sc. Statistics', 'M.Sc. Applied Mathematics', 'M.Sc. Data Analytics', 'Ph.D. Mathematics'],
+                        keyFaculty: [
+                            { name: 'Lars Andersen', role: 'Head of Department · Number Theory' },
+                            { name: 'Dr. Fatima Ouedraogo', role: 'Professor · Probability Theory' },
+                            { name: 'Dr. Samuel Torres', role: 'Associate Prof. · Computational Mathematics' },
+                        ]
+                    },
+                    {
+                        id: 9,
+                        name: 'Political Science & International Relations',
+                        category: 'Social Sciences',
+                        icon: '🌍',
+                        color: '#4F46E5',
+                        established: 1948,
+                        shortDesc: 'Analyzing power, governance, and international affairs in a turbulent world.',
+                        desc: 'The Department of Political Science & International Relations trains students to understand and shape political institutions, global governance, diplomacy, and security studies. Rich partnerships with embassies, think tanks, and the UN provide exceptional practical opportunities.',
+                        faculty: 24,
+                        students: 1900,
+                        hod: 'Prof. Grace Mwangi',
+                        programs: ['B.A. Political Science', 'B.A. International Relations', 'M.A. Governance & Policy', 'M.A. International Security', 'Ph.D. Political Science'],
+                        keyFaculty: [
+                            { name: 'Grace Mwangi', role: 'Head of Department · African Politics' },
+                            { name: 'Dr. Hiroshi Yamamoto', role: 'Professor · International Law' },
+                            { name: 'Dr. Sofia Petrov', role: 'Associate Prof. · Comparative Politics' },
+                        ]
+                    },
+                ]
+            };
+        },
+        computed: {
+            filteredDepartments() {
+                return this.departments.filter(d => {
+                    const matchCat = this.activeCategory === 'All' || d.category === this.activeCategory;
+                    const matchSearch = d.name.toLowerCase().includes(this.search.toLowerCase()) ||
+                        d.shortDesc.toLowerCase().includes(this.search.toLowerCase()) ||
+                        d.category.toLowerCase().includes(this.search.toLowerCase());
+                    return matchCat && matchSearch;
+                });
+            },
+            totalFaculty()   { return this.departments.reduce((s, d) => s + d.faculty, 0); },
+            totalStudents()  { return this.departments.reduce((s, d) => s + d.students, 0); },
+            totalPrograms()  { return this.departments.reduce((s, d) => s + d.programs.length, 0); },
+        },
+        methods: {
+            openModal(dept)  { this.selected = dept; document.body.style.overflow = 'hidden'; },
+            closeModal()     { this.selected = null; document.body.style.overflow = ''; },
+            scrollToGrid()   { document.getElementById('dept-grid').scrollIntoView({ behavior: 'smooth' }); },
+            badgeClass(cat) {
+                return {
+                    'STEM':            'badge-stem',
+                    'Humanities':      'badge-hum',
+                    'Social Sciences': 'badge-soc',
+                    'Business':        'badge-bus',
+                    'Arts':            'badge-arts',
+                    'Health':          'badge-health',
+                }[cat] || 'badge-stem';
+            }
+        }
+    }).mount('#app');
+</script>
+</body>
 </html>
