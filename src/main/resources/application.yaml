@@ -1,3 +1,6 @@
+server:
+  port: 8080
+
 spring:
   application:
     name: universitybot
@@ -6,12 +9,30 @@ spring:
 
   # Database Related Configuration
   datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://${DATABASE_HOST:localhost}:${DATABASE_PORT:3306}/${DATABASE_NAME:test}
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:test}
     username: test
     password: Test@123
+
   jpa:
     hibernate:
       format_sql: ${HIBERNATE_FORMAT_SQL:true}
       ddl-auto: update
     show-sql: ${JPA_SHOW_SQL:true}
+
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      init:
+        pull-model-strategy: never
+      chat:
+        options:
+          model: llama3.2:3b
+          temperature: 0.2
+      embedding:
+        options:
+          model: embeddinggemma
+
+    vectorstore:
+      pgvector:
+        initialize-schema: true
