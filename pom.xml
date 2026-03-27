@@ -122,7 +122,7 @@
 
 	</dependencies>
 
-	<dependencyManagement>git
+	<dependencyManagement>
 		<dependencies>
 			<dependency>
 				<groupId>org.springframework.ai</groupId>
