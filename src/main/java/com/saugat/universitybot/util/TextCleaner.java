@@ -63,7 +63,6 @@ public class TextCleaner {
 
         for (String line : lines) {
             String normalized = line.strip();
-            // Keep blank lines as-is for structure; only deduplicate content lines
             if (normalized.isEmpty() || !normalized.equalsIgnoreCase(prev)) {
                 result.add(line);
                 if (!normalized.isEmpty()) prev = normalized;

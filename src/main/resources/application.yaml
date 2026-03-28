@@ -10,7 +10,8 @@ spring:
   # Database Related Configuration
   datasource:
     driver-class-name: org.postgresql.Driver
-    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:test}
+#    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:test} # for Ollama: test
+    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:university_bot} # for openai: university_bot
     username: test
     password: Test@123
 
@@ -19,6 +20,26 @@ spring:
       format_sql: ${HIBERNATE_FORMAT_SQL:true}
       ddl-auto: update
     show-sql: ${JPA_SHOW_SQL:true}
+
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        options:
+          model: gpt-4o-mini
+          temperature: 0.2
+      embedding:
+        options:
+          model: text-embedding-3-small
+
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 1536
+        index-type: hnsw
+        distance-type: cosine_distance
+
+
 
 #  ai:
 #    ollama:

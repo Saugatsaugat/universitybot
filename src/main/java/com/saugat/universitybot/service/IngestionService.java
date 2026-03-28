@@ -32,14 +32,6 @@ public class IngestionService {
         this.vectorStore     = vectorStore;
     }
 
-    /**
-     * Ingests a single page by ID.
-     * Deletes any previously ingested chunks for this page first to prevent duplicates.
-     *
-     * @return number of chunks ingested, or 0 if page text was empty
-     * @throws IllegalArgumentException if pageId does not exist
-     * @throws IllegalStateException    if page text is blank (crawl likely failed)
-     */
     public int ingestPage(Long pageId) {
         CrawledPage page = pageRepository.findById(pageId)
                 .orElseThrow(() -> new IllegalArgumentException("Page not found: " + pageId));
@@ -51,7 +43,7 @@ public class IngestionService {
             );
         }
 
-        deleteByPageId(pageId);
+//        deleteByPageId(pageId);
 
         List<String> chunks = chunkingService.chunkText(text, CHUNK_SIZE, CHUNK_OVERLAP);
 
@@ -78,12 +70,6 @@ public class IngestionService {
         return total;
     }
 
-    /**
-     * Fix 5: Re-ingests every page in the repository.
-     * Useful after a full re-crawl.
-     *
-     * @return total number of chunks ingested across all pages
-     */
     public int ingestAll() {
         List<CrawledPage> pages = pageRepository.findAll();
         int total = 0;
@@ -100,10 +86,7 @@ public class IngestionService {
         return total;
     }
 
-    /**
-     * Removes all vectors previously ingested for a given pageId.
-     * Spring AI VectorStore filter expression syntax used here.
-     */
+
     private void deleteByPageId(Long pageId) {
         vectorStore.delete(List.of(pageId.toString()));
     }
