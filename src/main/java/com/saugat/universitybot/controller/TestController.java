@@ -17,6 +17,6 @@ public class TestController {
 
     @GetMapping("/test-ai")
     public String testAI(){
-        return chatClient.prompt("Ollama and Spring AI are working.").call().content();
+        return chatClient.prompt("Spring AI are working.").call().content();
     }
 }

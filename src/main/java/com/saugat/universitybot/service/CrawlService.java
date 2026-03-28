@@ -15,12 +15,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.Normalizer;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,17 +29,33 @@ public class CrawlService {
 
     private static final Pattern MUSTACHE_EXPR = Pattern.compile("\\{\\{[^{}]+}}");
 
-    // String-literal extractors (unchanged patterns, fixed filter below)
-    private static final Pattern SINGLE_QUOTED_STRING  = Pattern.compile("'((?:\\\\.|[^'\\\\]){3,})'",  Pattern.DOTALL);
-    private static final Pattern DOUBLE_QUOTED_STRING  = Pattern.compile("\"((?:\\\\.|[^\"\\\\]){3,})\"", Pattern.DOTALL);
-    private static final Pattern TEMPLATE_STRING       = Pattern.compile("`((?:\\\\.|[^`\\\\]){3,})`",   Pattern.DOTALL);
-    private static final Pattern UNICODE_ESCAPE        = Pattern.compile("\\\\u([0-9a-fA-F]{4})");
+    private static final Pattern UNICODE_ESCAPE = Pattern.compile("\\\\u([0-9a-fA-F]{4})");
 
     private static final Pattern JS_ARRAY_PROPERTY =
             Pattern.compile("(\\w+)\\s*:\\s*(\\[\\s*\\{)", Pattern.DOTALL);
 
-    private static final Pattern ARROW_FN_CONTEXT =
-            Pattern.compile("=>\\s*\\{[^}]*$", Pattern.DOTALL);
+    private static final List<String> UI_NOISE_PHRASES = List.of(
+            "no departments found",
+            "try adjusting your search",
+            "try adjusting",
+            "view details",
+            "apply now",
+            "download brochure",
+            "explore departments",
+            "scrollintoview",
+            "badge-stem", "badge-hum", "badge-soc", "badge-bus", "badge-arts", "badge-health",
+            "document.body.style",
+            "overflow: hidden",
+            "activecategory",
+            "filteredDepartments",
+            "matchcat",
+            "matchsearch",
+            "#app",
+            "createapp",
+            "mount(",
+            "fadein", "fadeup",
+            "behavior: smooth"
+    );
 
     private final CrawledPageRepository repository;
 
@@ -65,26 +76,18 @@ public class CrawlService {
             CrawlTarget target = queue.removeFirst();
             URI pageUri = normalizeUri(target.uri());
 
-            if (!visited.add(pageUri.toString())) {
-                continue;
-            }
+            if (!visited.add(pageUri.toString())) continue;
 
             Document document = loadDocument(pageUri);
-            if (title.isBlank()) {
-                title = document.title();
-            }
+            if (title.isBlank()) title = document.title();
 
             aggregatedParts.add("Source URL: " + pageUri);
             appendDocumentContent(aggregatedParts, document, pageUri);
 
-            if (target.depth() >= MAX_DEPTH) {
-                continue;
-            }
+            if (target.depth() >= MAX_DEPTH) continue;
 
             for (URI linkUri : extractCandidateLinks(document, pageUri)) {
-                if (!sameSite(startUri, linkUri) || !looksLikeHtmlPage(linkUri)) {
-                    continue;
-                }
+                if (!sameSite(startUri, linkUri) || !looksLikeHtmlPage(linkUri)) continue;
                 String normalizedLink = normalizeUri(linkUri).toString();
                 if (!visited.contains(normalizedLink)) {
                     queue.addLast(new CrawlTarget(linkUri, target.depth() + 1));
@@ -103,6 +106,7 @@ public class CrawlService {
     }
 
     private void appendDocumentContent(Set<String> parts, Document document, URI pageUri) throws IOException {
+
         addIfMeaningful(parts, document.title());
 
         for (Element meta : document.select("meta[name=description], meta[property^=og:], meta[name^=twitter:]")) {
@@ -110,24 +114,29 @@ public class CrawlService {
         }
 
         for (Element heading : document.select("h1, h2, h3, h4, h5, h6")) {
-            addIfMeaningful(parts, heading.text());
+            String text = heading.text();
+            if (!isMustachePlaceholder(text)) {
+                addIfMeaningful(parts, text);
+            }
         }
 
         for (Element el : document.select("main, article, section, p, li, td, th, blockquote")) {
-            addIfMeaningful(parts, el.text());
-        }
-
-        Element body = document.body();
-        if (body != null) {
-            addIfMeaningful(parts, body.text());
+            String text = el.text();
+            if (!isMustachePlaceholder(text) && !isUiNoise(text)) {
+                addIfMeaningful(parts, text);
+            }
         }
 
         for (Element anchor : document.select("a[href]")) {
-            addIfMeaningful(parts, anchor.text());
-            addIfMeaningful(parts, anchor.attr("title"));
+            String text = cleanSnippet(anchor.text());
+            String titleAttr = cleanSnippet(anchor.attr("title"));
+            if (!isUiNoise(text))      addIfMeaningful(parts, text);
+            if (!isUiNoise(titleAttr)) addIfMeaningful(parts, titleAttr);
         }
+
         for (Element button : document.select("button")) {
-            addIfMeaningful(parts, button.text());
+            String text = button.text();
+            if (!isUiNoise(text)) addIfMeaningful(parts, text);
         }
 
         for (Element media : document.select("img[alt], img[title]")) {
@@ -157,17 +166,24 @@ public class CrawlService {
 
             extractStructuredJsData(scriptBody).forEach(v -> addIfMeaningful(parts, v));
 
-            extractReadableStrings(scriptBody, true).forEach(v -> addIfMeaningful(parts, v));
+            if (!looksLikeVueAppScript(scriptBody)) {
+                extractReadableStrings(scriptBody, true)
+                        .forEach(v -> addIfMeaningful(parts, v));
+            }
         }
     }
 
     private List<String> extractStructuredJsData(String code) {
         List<String> results = new ArrayList<>();
 
+        Set<String> emittedArrayNames = new HashSet<>();
+
         Matcher arrayMatcher = JS_ARRAY_PROPERTY.matcher(code);
         while (arrayMatcher.find()) {
             String propertyName = arrayMatcher.group(1);
-            int arrayStart = arrayMatcher.start(2); // position of '['
+            int arrayStart = arrayMatcher.start(2);
+
+            if (isNonSemanticArrayName(propertyName)) continue;
 
             String slice = extractBalancedBlock(code, arrayStart, '[', ']');
             if (slice == null) continue;
@@ -179,6 +195,8 @@ public class CrawlService {
                     results.add(summary);
                 }
             }
+
+            emittedArrayNames.add(propertyName);
         }
 
         return results;
@@ -186,10 +204,19 @@ public class CrawlService {
 
 
     private String summarizeJsObject(String arrayName, String objLiteral) {
+
         Pattern kvPattern = Pattern.compile(
-                "(\\w+)\\s*:\\s*(?:'((?:\\\\.|[^'\\\\])*)'|\"((?:\\\\.|[^\"\\\\])*)\"|([\\d]+))",
+                "(\\w+)\\s*:\\s*" +
+                        "(?:" +
+                        "'((?:[^'\\\\]|\\\\.)*)'" +
+                        "|" +
+                        "\"((?:[^\"\\\\]|\\\\.)*)\"" +
+                        "|" +
+                        "([\\d]+)" +
+                        ")",
                 Pattern.DOTALL
         );
+
         Matcher kv = kvPattern.matcher(objLiteral);
         List<String> pairs = new ArrayList<>();
 
@@ -197,13 +224,14 @@ public class CrawlService {
             String key   = kv.group(1);
             String value = kv.group(2) != null ? kv.group(2)
                     : kv.group(3) != null ? kv.group(3)
-                    : kv.group(4);             // numeric
+                      : kv.group(4);
 
             if (value == null || value.isBlank()) continue;
             value = normalizeScriptLiteral(value).trim();
             if (value.length() < 2) continue;
 
-            if (key.matches("color|icon|id|src|href|class|style")) continue;
+            if (isNonSemanticKey(key)) continue;
+            if (isUiNoise(value)) continue;
 
             pairs.add(key + ": " + value);
         }
@@ -212,12 +240,38 @@ public class CrawlService {
         return "[" + arrayName + "] " + String.join(" / ", pairs);
     }
 
+    private static final Pattern SINGLE_QUOTED_STRING =
+            Pattern.compile("'((?:[^'\\\\]|\\\\.){3,})'", Pattern.DOTALL);
+    private static final Pattern DOUBLE_QUOTED_STRING =
+            Pattern.compile("\"((?:[^\"\\\\]|\\\\.){3,})\"", Pattern.DOTALL);
+    private static final Pattern TEMPLATE_STRING =
+            Pattern.compile("`((?:[^`\\\\]|\\\\.){3,})`", Pattern.DOTALL);
+
+    private List<String> extractReadableStrings(String code, boolean isScript) {
+        List<String> results = new ArrayList<>();
+        extractReadableStrings(code, SINGLE_QUOTED_STRING, results, isScript);
+        extractReadableStrings(code, DOUBLE_QUOTED_STRING, results, isScript);
+        extractReadableStrings(code, TEMPLATE_STRING,      results, isScript);
+        return results;
+    }
+
+    private void extractReadableStrings(String code, Pattern pattern,
+                                        List<String> results, boolean isScript) {
+        Matcher matcher = pattern.matcher(code);
+        while (matcher.find()) {
+            String candidate = normalizeScriptLiteral(matcher.group(1));
+            if (isMeaningfulScriptString(candidate, isScript)) {
+                results.add(candidate);
+            }
+        }
+    }
+
     private String extractBalancedBlock(String code, int startIndex, char open, char close) {
         int depth = 0;
         int end = startIndex;
         for (int i = startIndex; i < code.length(); i++) {
             char c = code.charAt(i);
-            if (c == open)  depth++;
+            if      (c == open)  depth++;
             else if (c == close) {
                 depth--;
                 if (depth == 0) { end = i; break; }
@@ -248,25 +302,6 @@ public class CrawlService {
         return objects;
     }
 
-    private List<String> extractReadableStrings(String code, boolean isScript) {
-        List<String> results = new ArrayList<>();
-        extractReadableStrings(code, SINGLE_QUOTED_STRING, results, isScript);
-        extractReadableStrings(code, DOUBLE_QUOTED_STRING, results, isScript);
-        extractReadableStrings(code, TEMPLATE_STRING,      results, isScript);
-        return results;
-    }
-
-    private void extractReadableStrings(String code, Pattern pattern,
-                                        List<String> results, boolean isScript) {
-        Matcher matcher = pattern.matcher(code);
-        while (matcher.find()) {
-            String candidate = normalizeScriptLiteral(matcher.group(1));
-            if (isMeaningfulScriptString(candidate, isScript)) {
-                results.add(candidate);
-            }
-        }
-    }
-
     private String normalizeScriptLiteral(String value) {
         String unescaped = value
                 .replace("\\n", " ")
@@ -287,18 +322,54 @@ public class CrawlService {
         return buffer.toString();
     }
 
+    private boolean isMustachePlaceholder(String text) {
+        if (text == null) return false;
+        String trimmed = text.trim();
+        return trimmed.startsWith("{{") && trimmed.endsWith("}}");
+    }
+
+    private boolean isUiNoise(String value) {
+        if (value == null || value.isBlank()) return false;
+        String lower = value.toLowerCase(Locale.ROOT);
+        return UI_NOISE_PHRASES.stream().anyMatch(lower::contains);
+    }
+
+    private boolean looksLikeVueAppScript(String script) {
+        return script.contains("createApp") ||
+                script.contains("Vue.createApp") ||
+                script.contains("data()") ||
+                script.contains("departments:") ||
+                script.contains("v-for") ||
+                script.contains("v-if");
+    }
+
+
+    private boolean isNonSemanticKey(String key) {
+        return Set.of(
+                "color", "icon", "id", "src", "href", "class", "style",
+                "type", "key", "ref", "slot", "is"
+        ).contains(key.toLowerCase(Locale.ROOT));
+    }
+
+    private boolean isNonSemanticArrayName(String name) {
+        return Set.of(
+                "categories", "colors", "styles", "icons",
+                "badges", "tabs", "links", "navlinks"
+        ).contains(name.toLowerCase(Locale.ROOT));
+    }
+
     private boolean isMeaningfulScriptString(String value, boolean isScript) {
         String normalized = cleanSnippet(value);
         if (normalized.length() < 3 || normalized.length() > 1000) return false;
-        if (!normalized.chars().anyMatch(Character::isLetter))     return false;
+        if (!normalized.chars().anyMatch(Character::isLetter))      return false;
 
         String lower = normalized.toLowerCase(Locale.ROOT);
 
         if (lower.startsWith("http://") || lower.startsWith("https://")) return false;
         if (lower.startsWith("./") || lower.startsWith("../"))            return false;
-
-        if (lower.contains("document.") || lower.contains("window.")) return false;
-        if (lower.contains("function("))                              return false;
+        if (lower.contains("document.") || lower.contains("window."))     return false;
+        if (lower.contains("function("))                                   return false;
+        if (isUiNoise(lower))                                              return false;
 
         if (isScript) {
             if (normalized.matches("^\\(.*\\)\\s*=>.*") ||
@@ -338,6 +409,18 @@ public class CrawlService {
             return Jsoup.parse(path.toFile(), "UTF-8", uri.toString());
         }
         throw new IOException("Unsupported URL scheme: " + uri);
+    }
+
+    private String readText(URI uri) throws IOException {
+        if ("file".equalsIgnoreCase(uri.getScheme())) {
+            return Files.readString(Path.of(uri));
+        }
+        Connection.Response response = Jsoup.connect(uri.toString())
+                .userAgent(USER_AGENT)
+                .timeout(TIMEOUT_MILLIS)
+                .ignoreContentType(true)
+                .execute();
+        return response.body();
     }
 
     private URI resolveStartUri(String rawUrl) throws IOException {
@@ -383,18 +466,6 @@ public class CrawlService {
         return sameSite(pageUri, resourceUri);
     }
 
-    private String readText(URI uri) throws IOException {
-        if ("file".equalsIgnoreCase(uri.getScheme())) {
-            return Files.readString(Path.of(uri));
-        }
-        Connection.Response response = Jsoup.connect(uri.toString())
-                .userAgent(USER_AGENT)
-                .timeout(TIMEOUT_MILLIS)
-                .ignoreContentType(true)
-                .execute();
-        return response.body();
-    }
-
     private boolean isJavaScript(Element script) {
         String type = script.attr("type").trim().toLowerCase(Locale.ROOT);
         return type.isBlank()
@@ -405,7 +476,7 @@ public class CrawlService {
 
     private void addIfMeaningful(Set<String> parts, String rawText) {
         String cleaned = cleanSnippet(rawText);
-        if (!cleaned.isBlank()) {
+        if (!cleaned.isBlank() && !isUiNoise(cleaned)) {
             parts.add(cleaned);
         }
     }
