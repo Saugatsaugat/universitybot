@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/ingest")
 public class IngestionController {
 
     private final IngestionService ingestionService;
@@ -16,9 +16,15 @@ public class IngestionController {
         this.ingestionService = ingestionService;
     }
 
-    @PostMapping("/ingest/{pageId}")
-    public String ingest(@PathVariable Long pageId){
+    @PostMapping("/{pageId}")
+    public String ingestPage(@PathVariable Long pageId) {
         int count = ingestionService.ingestPage(pageId);
-        return "Stored " + count + "chunks";
+        return "Stored %d chunk(s) for page %d".formatted(count, pageId);
+    }
+
+    @PostMapping("/all")
+    public String ingestAll() {
+        int count = ingestionService.ingestAll();
+        return "Stored %d chunk(s) across all pages".formatted(count);
     }
 }

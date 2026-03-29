@@ -2,6 +2,7 @@ package com.saugat.universitybot.service;
 
 import com.saugat.universitybot.wrapper.ChatResponse;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -33,7 +34,9 @@ public class ChatService {
     private final VectorStore vectorStore;
 
     public ChatService(ChatClient.Builder builder, VectorStore vectorStore) {
-        this.chatClient  = builder.build();
+        this.chatClient = builder
+                .defaultSystem(SYSTEM_PROMPT)
+                .build();
         this.vectorStore = vectorStore;
     }
 
@@ -47,23 +50,25 @@ public class ChatService {
                         .similarityThreshold(SIMILARITY_THRESHOLD)
                         .build()
         );
+//        docs.forEach(d -> System.out.println("Score: " + d.getScore() + " | " + d.getText().substring(0, 100)));
+//        return new ChatResponse(FALLBACK, List.of());
 
         if (docs.isEmpty()) {
             return new ChatResponse(FALLBACK, List.of());
         }
 
-        String context = docs.stream()
-                .map(Document::getText)
-                .collect(Collectors.joining("\n\n---\n\n"));
+        StringBuilder context = new StringBuilder();
+        for (int i = 0; i < docs.size(); i++) {
+            context.append("[%d] %s\n\n".formatted(i + 1, docs.get(i).getText()));
+        }
 
         String answer = chatClient.prompt()
-                .system(SYSTEM_PROMPT)
                 .user("Context:\n" + context + "\n\nQuestion: " + question)
                 .call()
                 .content();
 
         List<String> sources = docs.stream()
-                .map(d -> formatSource(d))
+                .map(this::formatSource)
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
@@ -93,8 +98,8 @@ public class ChatService {
         Object title = doc.getMetadata().get("title");
         Object url   = doc.getMetadata().get("url");
         if (title == null && url == null) return null;
-        if (title == null) return url.toString();
         if (url   == null) return title.toString();
+        if (title == null || title.toString().isBlank()) return url.toString();
         return title + " | " + url;
     }
 }

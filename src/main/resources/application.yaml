@@ -10,7 +10,6 @@ spring:
   # Database Related Configuration
   datasource:
     driver-class-name: org.postgresql.Driver
-#    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:test} # for Ollama: test
     url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:university_bot} # for openai: university_bot
     username: test
     password: Test@123
@@ -20,6 +19,7 @@ spring:
       format_sql: ${HIBERNATE_FORMAT_SQL:true}
       ddl-auto: update
     show-sql: ${JPA_SHOW_SQL:true}
+
 
   ai:
     openai:
@@ -39,21 +39,43 @@ spring:
         index-type: hnsw
         distance-type: cosine_distance
 
+crawler:
+  base-url: "http://localhost:8080/index.html"
+  allowed-domains:
+    - "localhost"
+  max-depth: 3
+  max-pages: 200
+  request-timeout-ms: 15000
+  user-agent: "Mozilla/5.0 universitybot/1.0"
+  politeness-delay-ms: 1000
+  retries: 2
+  headless: true
+
+  selenium:
+    enabled: true
+    browser: chrome
+    page-load-timeout-sec: 30
+    script-timeout-sec: 20
+    explicit-wait-sec: 15
+    window-width: 1440
+    window-height: 2200
+    page-load-strategy: eager
+
+  dynamic-hints:
+    script-heavy-threshold: 5
+    force-selenium-patterns:
+      - "/app"
+      - "/products"
+      - "/search"
+      - "/departments"
+      - "/department"
+
+logging:
+  level:
+    root: INFO
+    com.saugat.universitybot: DEBUG
+    org.springframework.ai: DEBUG
+    org.springframework.web.client: DEBUG
+    reactor.netty: DEBUG
 
 
-#  ai:
-#    ollama:
-#      base-url: http://localhost:11434
-#      init:
-#        pull-model-strategy: never
-#      chat:
-#        options:
-#          model: llama3.2:3b
-#          temperature: 0.2
-#      embedding:
-#        options:
-#          model: embeddinggemma
-#
-#    vectorstore:
-#      pgvector:
-#        initialize-schema: true

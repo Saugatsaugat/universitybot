@@ -1,7 +1,7 @@
 package com.saugat.universitybot.service;
 
-import com.saugat.universitybot.model.CrawledPage;
-import com.saugat.universitybot.repository.CrawledPageRepository;
+import com.saugat.universitybot.model.CrawlResult;
+import com.saugat.universitybot.repository.CrawlResultRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
@@ -20,23 +20,25 @@ public class IngestionService {
     private static final int CHUNK_SIZE    = 600;
     private static final int CHUNK_OVERLAP = 100;
 
-    private final CrawledPageRepository pageRepository;
+//    private final CrawledPageRepository pageRepository;
+    private final CrawlResultRepository crawlResultRepository;
     private final ChunkingService       chunkingService;
     private final VectorStore           vectorStore;
 
-    public IngestionService(CrawledPageRepository pageRepository,
+    public IngestionService(CrawlResultRepository pageRepository,
                             ChunkingService chunkingService,
                             VectorStore vectorStore) {
-        this.pageRepository = pageRepository;
+        this.crawlResultRepository = pageRepository;
+//        this.pageRepository = pageRepository;
         this.chunkingService = chunkingService;
         this.vectorStore     = vectorStore;
     }
 
     public int ingestPage(Long pageId) {
-        CrawledPage page = pageRepository.findById(pageId)
+        CrawlResult page = crawlResultRepository.findById(pageId)
                 .orElseThrow(() -> new IllegalArgumentException("Page not found: " + pageId));
 
-        String text = page.getCleanedText();
+        String text = page.getText();
         if (text == null || text.isBlank()) {
             throw new IllegalStateException(
                     "Page " + pageId + " has no cleaned text — was it crawled successfully?"
@@ -56,13 +58,13 @@ public class IngestionService {
         List<Document> docs = new java.util.ArrayList<>(total);
 
         for (int i = 0; i < total; i++) {
-            Map<String, Object> metadata = new HashMap<>();
-            metadata.put("pageId",      pageId);
-            metadata.put("title",       page.getTitle());
-            metadata.put("url",         page.getUrl());
-            metadata.put("chunkIndex",  i);
-            metadata.put("totalChunks", total);
-            docs.add(new Document(chunks.get(i), metadata));
+            docs.add(new Document(chunks.get(i), Map.of(
+                    "pageId",      pageId,
+                    "title",       page.getTitle() != null ? page.getTitle() : "",
+                    "url",         page.getUrl(),
+                    "chunkIndex",  i,
+                    "totalChunks", total
+            )));
         }
 
         vectorStore.add(docs);
@@ -71,10 +73,10 @@ public class IngestionService {
     }
 
     public int ingestAll() {
-        List<CrawledPage> pages = pageRepository.findAll();
+        List<CrawlResult> pages = crawlResultRepository.findAll();
         int total = 0;
 
-        for (CrawledPage page : pages) {
+        for (CrawlResult page : pages) {
             try {
                 total += ingestPage(page.getId());
             } catch (IllegalStateException e) {

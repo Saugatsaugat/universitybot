@@ -15,8 +15,7 @@ public class ChunkingService {
 
         if (overlap >= chunkSize) {
             throw new IllegalArgumentException(
-                    "overlap (" + overlap + ") must be less than chunkSize (" + chunkSize + ")"
-            );
+                    "overlap (%d) must be less than chunkSize (%d)".formatted(overlap, chunkSize));
         }
 
         List<String> chunks = new ArrayList<>();
@@ -31,7 +30,6 @@ public class ChunkingService {
                 if (sentenceEnd != -1) {
                     end = sentenceEnd;
                 } else {
-
                     int wordEnd = findWordBoundary(text, end);
                     if (wordEnd != -1) end = wordEnd;
                 }
