@@ -8,7 +8,7 @@ import java.util.List;
 @Service
 public class ChunkingService {
 
-    private static final int MIN_CHUNK_CHARS = 80;
+    private static final int MIN_CHUNK_CHARS = 120;
 
     public List<String> chunkText(String text, int chunkSize, int overlap) {
         if (text == null || text.isBlank()) return List.of();
@@ -18,8 +18,73 @@ public class ChunkingService {
                     "overlap (%d) must be less than chunkSize (%d)".formatted(overlap, chunkSize));
         }
 
+        List<Section> sections = splitIntoSections(text);
+        List<String> chunks    = new ArrayList<>();
+
+        for (Section section : sections) {
+            String body = section.body().trim();
+            if (body.isBlank()) continue;
+
+            List<String> sectionChunks = slideWindow(body, chunkSize, overlap);
+
+            for (String chunk : sectionChunks) {
+                // Prepend heading so every chunk carries its own context
+                String finalChunk = section.heading() != null
+                        ? section.heading() + ": " + chunk
+                        : chunk;
+
+                if (finalChunk.length() >= MIN_CHUNK_CHARS) {
+                    chunks.add(finalChunk);
+                }
+            }
+        }
+
+        return chunks;
+    }
+
+    private List<Section> splitIntoSections(String text) {
+        List<Section> sections = new ArrayList<>();
+        String[] lines         = text.split("\n", -1);
+
+        String currentHeading  = null;
+        StringBuilder currentBody = new StringBuilder();
+
+        for (String line : lines) {
+            String stripped = line.strip();
+
+            if (stripped.startsWith("## ")) {
+                // Flush previous section
+                if (!currentBody.isEmpty()) {
+                    sections.add(new Section(currentHeading, currentBody.toString().trim()));
+                    currentBody.setLength(0);
+                }
+                currentHeading = stripped.substring(3).trim();
+
+            } else if (stripped.startsWith("Page: ")) {
+                // The top-level page title — treat body-less, just captures the title
+                // as the "intro" heading for any text before the first ##
+                if (!currentBody.isEmpty()) {
+                    sections.add(new Section(currentHeading, currentBody.toString().trim()));
+                    currentBody.setLength(0);
+                }
+                currentHeading = stripped.substring(6).trim();
+
+            } else {
+                currentBody.append(line).append("\n");
+            }
+        }
+
+        // Flush last section
+        if (!currentBody.isEmpty()) {
+            sections.add(new Section(currentHeading, currentBody.toString().trim()));
+        }
+
+        return sections;
+    }
+
+    private List<String> slideWindow(String text, int chunkSize, int overlap) {
         List<String> chunks = new ArrayList<>();
-        int start = 0;
+        int start  = 0;
         int length = text.length();
 
         while (start < length) {
@@ -36,8 +101,7 @@ public class ChunkingService {
             }
 
             String chunk = text.substring(start, end).strip();
-
-            if (chunk.length() >= MIN_CHUNK_CHARS) {
+            if (!chunk.isBlank()) {
                 chunks.add(chunk);
             }
 
@@ -76,4 +140,6 @@ public class ChunkingService {
         }
         return -1;
     }
+
+    private record Section(String heading, String body) {}
 }

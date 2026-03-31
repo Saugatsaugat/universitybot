@@ -74,8 +74,8 @@ logging:
   level:
     root: INFO
     com.saugat.universitybot: DEBUG
-    org.springframework.ai: DEBUG
-    org.springframework.web.client: DEBUG
-    reactor.netty: DEBUG
+#    org.springframework.ai: DEBUG
+#    org.springframework.web.client: DEBUG
+#    reactor.netty: DEBUG
 
 

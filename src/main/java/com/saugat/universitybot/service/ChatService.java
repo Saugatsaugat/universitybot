@@ -2,7 +2,6 @@ package com.saugat.universitybot.service;
 
 import com.saugat.universitybot.wrapper.ChatResponse;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -10,24 +9,31 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Service
 public class ChatService {
 
-    private static final int    TOP_K               = 5;
-    private static final double SIMILARITY_THRESHOLD = 0.30;
+    private static final int    TOP_K               = 9;
+    private static final double SIMILARITY_THRESHOLD = 0.15;
     private static final int    MAX_QUESTION_LENGTH  = 500;
 
     private static final String FALLBACK =
             "I could not find this in the official university sources.";
 
     private static final String SYSTEM_PROMPT = """
-            You are an official university assistant.
-            Answer ONLY using the context provided below.
-            If the answer is not clearly present in the context, respond exactly with:
-            "%s"
-            Be concise and factual. Do not speculate or add outside knowledge.
+            You are a helpful university assistant. You will be given structured
+            information about university departments and asked questions about them.
+
+            Rules:
+            - Answer in clear, natural language. Never echo raw field labels like
+              "Category:", "Faculty Count:", "Head of Department:" — translate these
+              into readable sentences instead.
+            - Use ONLY the information provided in the context below.
+            - If the answer is not in the context, respond exactly with: "%s"
+            - Be concise. One to three sentences is usually enough.
+
+            Example of BAD output: "Head of Department: Prof. Anita Ramirez"
+            Example of GOOD output: "The Head of Department is Prof. Anita Ramirez."
             """.formatted(FALLBACK);
 
     private final ChatClient chatClient;
@@ -50,8 +56,6 @@ public class ChatService {
                         .similarityThreshold(SIMILARITY_THRESHOLD)
                         .build()
         );
-//        docs.forEach(d -> System.out.println("Score: " + d.getScore() + " | " + d.getText().substring(0, 100)));
-//        return new ChatResponse(FALLBACK, List.of());
 
         if (docs.isEmpty()) {
             return new ChatResponse(FALLBACK, List.of());
@@ -72,6 +76,10 @@ public class ChatService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
+
+        if (sources.size()>1){
+            return new ChatResponse(answer,  List.of(sources.getFirst()));
+        }
 
         return new ChatResponse(answer, sources);
     }
