@@ -48,7 +48,7 @@ public class UrlPolicyService {
         String host   = uri.getHost()    == null ? ""      : uri.getHost().toLowerCase();
         String path   = (uri.getPath()   == null || uri.getPath().isBlank()) ? "/" : uri.getPath();
         String query  = uri.getQuery();
-        int    port   = uri.getPort();
+        int port   = uri.getPort();
 
         StringBuilder normalized = new StringBuilder(scheme).append("://").append(host);
         if (port != -1 && port != 80 && port != 443) {
