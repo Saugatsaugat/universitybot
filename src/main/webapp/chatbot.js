@@ -10,7 +10,7 @@ const ChatBot = (() => {
       'What programs does Physics offer?',
     ],
     welcomeMessage:
-      "Hi! I'm the **LLM University Assistant**. " +
+      "Howdy! I'm the **LLM University Assistant**. " +
       "Ask me about our departments, programs, faculty, or anything else.",
   };
 
