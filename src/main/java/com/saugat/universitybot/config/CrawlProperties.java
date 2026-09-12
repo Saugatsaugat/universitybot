@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Data
@@ -19,7 +19,7 @@ public class CrawlProperties {
     @NotBlank
     private String baseUrl;
 
-    private List<String> allowedDomains = new ArrayList<>();
+    private List<String> allowedDomains = Collections.emptyList();
 
     @Min(1)
     private int maxDepth = 3;
@@ -57,6 +57,6 @@ public class CrawlProperties {
     @Data
     public static class DynamicHints {
         private int scriptHeavyThreshold = 5;
-        private List<String> forceSeleniumPatterns = new ArrayList<>();
+        private List<String> forceSeleniumPatterns = Collections.emptyList();
     }
 }
