@@ -1,6 +1,5 @@
 package com.saugat.universitybot.config;
 
-//import io.github.bonigarcia.wdm.WebDriverManager;
 import org.openqa.selenium.PageLoadStrategy;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -8,7 +7,6 @@ import org.openqa.selenium.chrome.ChromeOptions;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Scope;
-import tools.jackson.databind.DeserializationFeature;
 
 import java.time.Duration;
 
@@ -24,12 +22,6 @@ public class SeleniumConfig {
     @Bean
     @Scope("prototype")
     public WebDriver webDriver() {
-        /*
-        This was causing issue. Removed dependency
-         */
-//        WebDriverManager.chromedriver().setup();
-
-
         ChromeOptions options = new ChromeOptions();
         if (props.isHeadless()) {
             options.addArguments("--headless=new");
