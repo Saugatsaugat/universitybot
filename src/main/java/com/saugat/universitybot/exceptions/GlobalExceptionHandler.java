@@ -38,7 +38,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body(new APIErrorResponse(
-                        "404",
+                        HttpStatus.NOT_FOUND.toString(),
                         "RESOURCE_NOT_FOUND",
                         ex.getMessage(),
                         request.getRequestURI(),
@@ -54,7 +54,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new APIErrorResponse(
-                        "503",
+                        HttpStatus.INTERNAL_SERVER_ERROR.toString(),
                         "INTERNAL_SERVER_ERROR",
                         ex.getMessage(),
                         request.getRequestURI(),
@@ -64,7 +64,7 @@ public class GlobalExceptionHandler {
                 );
     }
 
-    public String generateRequestId(){
+    private String generateRequestId(){
         return UUID.randomUUID().toString();
     }
 }
