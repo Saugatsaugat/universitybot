@@ -7,11 +7,15 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.MDC;
 
 import java.io.IOException;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -37,37 +41,29 @@ class RequestIdFilterTest {
         MDC.clear();
     }
 
-    @Test
-    void testDoFilterInternalWithRequestIdHeader() throws ServletException, IOException {
-        when(request.getHeader("X-Request-Id")).thenReturn("test-request-id");
+    @ParameterizedTest
+    @MethodSource("provideHeaderScenarios")
+    void testDoFilterInternalWithVariousHeaders(String headerValue, boolean shouldExpectGeneratedValue) throws ServletException, IOException {
+        when(request.getHeader("X-Request-Id")).thenReturn(headerValue);
 
         filter.doFilterInternal(request, response, filterChain);
 
-        verify(response).setHeader("X-Request-Id", "test-request-id");
+        if (shouldExpectGeneratedValue) {
+            verify(response).setHeader(eq("X-Request-Id"), anyString());
+        } else {
+            verify(response).setHeader("X-Request-Id", headerValue);
+        }
         verify(filterChain).doFilter(request, response);
         assertNull(MDC.get("requestId"));
     }
 
-    @Test
-    void testDoFilterInternalWithoutRequestIdHeader() throws ServletException, IOException {
-        when(request.getHeader("X-Request-Id")).thenReturn(null);
-
-        filter.doFilterInternal(request, response, filterChain);
-
-        verify(response).setHeader(eq("X-Request-Id"), anyString());
-        verify(filterChain).doFilter(request, response);
-        assertNull(MDC.get("requestId"));
-    }
-
-    @Test
-    void testDoFilterInternalWithBlankRequestId() throws ServletException, IOException {
-        when(request.getHeader("X-Request-Id")).thenReturn("   ");
-
-        filter.doFilterInternal(request, response, filterChain);
-
-        verify(response).setHeader(eq("X-Request-Id"), anyString());
-        verify(filterChain).doFilter(request, response);
-        assertNull(MDC.get("requestId"));
+    private static Stream<Arguments> provideHeaderScenarios() {
+        return Stream.of(
+                Arguments.of("test-request-id", false),
+                Arguments.of(null, true),
+                Arguments.of("   ", true),
+                Arguments.of("", true)
+        );
     }
 
     @Test
