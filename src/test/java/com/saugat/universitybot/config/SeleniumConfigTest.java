@@ -20,6 +20,20 @@ class SeleniumConfigTest {
         config = new SeleniumConfig(props);
     }
 
+    private void setupCommonMocks(boolean headless, String pageLoadStrategy) {
+        when(props.isHeadless()).thenReturn(headless);
+        when(props.getUserAgent()).thenReturn("TestBot/1.0");
+        
+        CrawlProperties.Selenium selenium = mock(CrawlProperties.Selenium.class);
+        when(selenium.getWindowWidth()).thenReturn(1920);
+        when(selenium.getWindowHeight()).thenReturn(1080);
+        when(selenium.getPageLoadStrategy()).thenReturn(pageLoadStrategy);
+        when(selenium.getPageLoadTimeoutSec()).thenReturn(30);
+        when(selenium.getScriptTimeoutSec()).thenReturn(20);
+        
+        when(props.getSelenium()).thenReturn(selenium);
+    }
+
     @Test
     void testConstructor() {
         assertNotNull(config);
@@ -27,64 +41,31 @@ class SeleniumConfigTest {
 
     @Test
     void testWebDriverBeanReturnsWebDriver() {
-        when(props.isHeadless()).thenReturn(true);
-        when(props.getUserAgent()).thenReturn("TestBot/1.0");
-        
-        CrawlProperties.Selenium selenium = mock(CrawlProperties.Selenium.class);
-        when(selenium.getWindowWidth()).thenReturn(1920);
-        when(selenium.getWindowHeight()).thenReturn(1080);
-        when(selenium.getPageLoadStrategy()).thenReturn("eager");
-        when(selenium.getPageLoadTimeoutSec()).thenReturn(30);
-        when(selenium.getScriptTimeoutSec()).thenReturn(20);
-        
-        when(props.getSelenium()).thenReturn(selenium);
+        setupCommonMocks(true, "eager");
 
         WebDriver driver = config.webDriver();
 
         assertNotNull(driver);
-        
         driver.quit();
     }
 
     @Test
     void testWebDriverBeanWithHeadlessMode() {
-        when(props.isHeadless()).thenReturn(true);
-        when(props.getUserAgent()).thenReturn("TestBot/1.0");
-        
-        CrawlProperties.Selenium selenium = mock(CrawlProperties.Selenium.class);
-        when(selenium.getWindowWidth()).thenReturn(1920);
-        when(selenium.getWindowHeight()).thenReturn(1080);
-        when(selenium.getPageLoadStrategy()).thenReturn("eager");
-        when(selenium.getPageLoadTimeoutSec()).thenReturn(30);
-        when(selenium.getScriptTimeoutSec()).thenReturn(20);
-        
-        when(props.getSelenium()).thenReturn(selenium);
+        setupCommonMocks(true, "eager");
 
         WebDriver driver = config.webDriver();
 
         assertNotNull(driver);
-        
         driver.quit();
     }
 
     @Test
     void testWebDriverBeanWithNonHeadlessMode() {
-        when(props.isHeadless()).thenReturn(false);
-        when(props.getUserAgent()).thenReturn("TestBot/1.0");
-        
-        CrawlProperties.Selenium selenium = mock(CrawlProperties.Selenium.class);
-        when(selenium.getWindowWidth()).thenReturn(1920);
-        when(selenium.getWindowHeight()).thenReturn(1080);
-        when(selenium.getPageLoadStrategy()).thenReturn("normal");
-        when(selenium.getPageLoadTimeoutSec()).thenReturn(30);
-        when(selenium.getScriptTimeoutSec()).thenReturn(20);
-        
-        when(props.getSelenium()).thenReturn(selenium);
+        setupCommonMocks(false, "normal");
 
         WebDriver driver = config.webDriver();
 
         assertNotNull(driver);
-        
         driver.quit();
     }
 }
