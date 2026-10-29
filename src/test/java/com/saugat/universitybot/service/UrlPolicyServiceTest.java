@@ -3,8 +3,12 @@ package com.saugat.universitybot.service;
 import com.saugat.universitybot.config.CrawlProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
@@ -49,41 +53,40 @@ class UrlPolicyServiceTest {
         assertFalse(service.isAllowed("https://otherdomain.com/page"));
     }
 
-    @Test
-    void testIsAllowedWithImageExtension() {
+    @ParameterizedTest
+    @MethodSource("provideSkippedExtensions")
+    void testIsAllowedWithSkippedExtensions(String url) {
         when(props.getAllowedDomains()).thenReturn(List.of("example.com"));
         
-        assertFalse(service.isAllowed("https://example.com/image.jpg"));
-        assertFalse(service.isAllowed("https://example.com/image.png"));
-        assertFalse(service.isAllowed("https://example.com/image.gif"));
+        assertFalse(service.isAllowed(url));
     }
 
-    @Test
-    void testIsAllowedWithPdfExtension() {
-        when(props.getAllowedDomains()).thenReturn(List.of("example.com"));
-        
-        assertFalse(service.isAllowed("https://example.com/document.pdf"));
-    }
-
-    @Test
-    void testIsAllowedWithVideoExtension() {
-        when(props.getAllowedDomains()).thenReturn(List.of("example.com"));
-        
-        assertFalse(service.isAllowed("https://example.com/video.mp4"));
-    }
-
-    @Test
-    void testIsAllowedWithCssExtension() {
-        when(props.getAllowedDomains()).thenReturn(List.of("example.com"));
-        
-        assertFalse(service.isAllowed("https://example.com/style.css"));
-    }
-
-    @Test
-    void testIsAllowedWithJsExtension() {
-        when(props.getAllowedDomains()).thenReturn(List.of("example.com"));
-        
-        assertFalse(service.isAllowed("https://example.com/script.js"));
+    private static Stream<Arguments> provideSkippedExtensions() {
+        return Stream.of(
+                Arguments.of("https://example.com/image.jpg"),
+                Arguments.of("https://example.com/image.jpeg"),
+                Arguments.of("https://example.com/image.png"),
+                Arguments.of("https://example.com/image.gif"),
+                Arguments.of("https://example.com/image.svg"),
+                Arguments.of("https://example.com/image.webp"),
+                Arguments.of("https://example.com/document.pdf"),
+                Arguments.of("https://example.com/archive.zip"),
+                Arguments.of("https://example.com/archive.rar"),
+                Arguments.of("https://example.com/archive.gz"),
+                Arguments.of("https://example.com/archive.tar"),
+                Arguments.of("https://example.com/video.mp4"),
+                Arguments.of("https://example.com/video.mp3"),
+                Arguments.of("https://example.com/video.avi"),
+                Arguments.of("https://example.com/video.mov"),
+                Arguments.of("https://example.com/font.woff"),
+                Arguments.of("https://example.com/font.woff2"),
+                Arguments.of("https://example.com/font.ttf"),
+                Arguments.of("https://example.com/font.eot"),
+                Arguments.of("https://example.com/favicon.ico"),
+                Arguments.of("https://example.com/style.css"),
+                Arguments.of("https://example.com/script.js"),
+                Arguments.of("https://example.com/source.map")
+        );
     }
 
     @Test
