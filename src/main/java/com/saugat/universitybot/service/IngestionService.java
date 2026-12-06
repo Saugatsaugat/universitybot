@@ -18,20 +18,20 @@ public class IngestionService {
 
     private static final Logger log = LoggerFactory.getLogger(IngestionService.class);
 
-    private static final int CHUNK_SIZE             = 800;
-    private static final int CHUNK_OVERLAP          = 150;
+    private static final int CHUNK_SIZE = 800;
+    private static final int CHUNK_OVERLAP = 150;
     private static final int MIN_CLEANED_TEXT_CHARS = 100;
 
     private final CrawlResultRepository crawlResultRepository;
-    private final ChunkingService       chunkingService;
-    private final VectorStore           vectorStore;
+    private final ChunkingService chunkingService;
+    private final VectorStore vectorStore;
 
     public IngestionService(CrawlResultRepository crawlResultRepository,
                             ChunkingService chunkingService,
                             VectorStore vectorStore) {
         this.crawlResultRepository = crawlResultRepository;
-        this.chunkingService       = chunkingService;
-        this.vectorStore           = vectorStore;
+        this.chunkingService = chunkingService;
+        this.vectorStore = vectorStore;
     }
 
     public int ingestPage(Long pageId) {
@@ -119,9 +119,9 @@ public class IngestionService {
 
         for (int i = 0; i < chunks.size(); i++) {
             docs.add(new Document(chunks.get(i), Map.of(
-                    "pageId",      page.getId(),
-                    "title",       page.getTitle() != null ? page.getTitle() : "",
-                    "url",         page.getUrl(),
+                    "pageId", page.getId(),
+                    "title", page.getTitle() != null ? page.getTitle() : "",
+                    "url", page.getUrl(),
                     "chunkIndex",  i,
                     "totalChunks", chunks.size()
             )));

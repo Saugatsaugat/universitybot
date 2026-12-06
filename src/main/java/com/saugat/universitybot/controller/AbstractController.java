@@ -28,10 +28,6 @@ public abstract class AbstractController<W extends PKEntityVo, ID> {
 
     protected abstract String getResourceName();
 
-    // Logback Logger
-    /*
-        Java Code -> SLF4J -> Logging Frameworks (Like Logback, JUL, Log4J)
-     */
     private static final Logger log = LoggerFactory.getLogger(AbstractController.class);
 
     @Operation(

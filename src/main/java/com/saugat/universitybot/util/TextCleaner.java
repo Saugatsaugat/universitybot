@@ -7,8 +7,8 @@ import java.util.regex.Pattern;
 
 public final class TextCleaner {
 
-    private static final Pattern CONTROL_CHARS        = Pattern.compile("[\\p{Cc}&&[^\\r\\n\\t]]+");
-    private static final Pattern NBSP_CHARS           = Pattern.compile("[\\u00A0\\u2007\\u202F]");
+    private static final Pattern CONTROL_CHARS = Pattern.compile("[\\p{Cc}&&[^\\r\\n\\t]]+");
+    private static final Pattern NBSP_CHARS = Pattern.compile("[\\u00A0\\u2007\\u202F]");
     private static final Pattern EXCESS_BLANK_LINES   = Pattern.compile("(?:\\h*\\R\\h*){3,}");
     private static final Pattern EXCESS_HORIZONTAL_WS = Pattern.compile("[\\t\\x0B\\f\\r ]+");
 

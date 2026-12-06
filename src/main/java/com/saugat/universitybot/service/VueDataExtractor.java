@@ -83,32 +83,32 @@ public class VueDataExtractor {
         String name        = extractScalar(objLiteral, "name");
         String category    = extractScalar(objLiteral, "category");
         String established = extractScalar(objLiteral, "established");
-        String shortDesc   = extractScalar(objLiteral, "shortDesc");
-        String desc        = extractScalar(objLiteral, "desc");
-        String faculty     = extractScalar(objLiteral, "faculty");
-        String students    = extractScalar(objLiteral, "students");
-        String hod         = extractScalar(objLiteral, "hod");
+        String shortDesc = extractScalar(objLiteral, "shortDesc");
+        String desc = extractScalar(objLiteral, "desc");
+        String faculty = extractScalar(objLiteral, "faculty");
+        String students = extractScalar(objLiteral, "students");
+        String hod = extractScalar(objLiteral, "hod");
 
         if (name == null || name.isBlank()) return null;
 
-        List<String> programs   = extractStringArray(objLiteral, "programs");
+        List<String> programs = extractStringArray(objLiteral, "programs");
         List<String> keyFaculty = extractKeyFaculty(objLiteral);
 
         StringBuilder sb = new StringBuilder();
         sb.append("Department: ").append(unescape(name)).append("\n");
 
-        if (category    != null) sb.append("Category: ").append(unescape(category)).append("\n");
+        if (category != null) sb.append("Category: ").append(unescape(category)).append("\n");
         if (established != null) sb.append("Established: ").append(established).append("\n");
 
         String description = (desc != null && !desc.isBlank()) ? desc : shortDesc;
-        if (description  != null) sb.append("Description: ").append(unescape(description)).append("\n");
+        if (description != null) sb.append("Description: ").append(unescape(description)).append("\n");
 
         if (!programs.isEmpty()) {
             sb.append("Programs: ").append(String.join(", ", programs.stream().map(this::unescape).toList())).append("\n");
         }
-        if (faculty  != null) sb.append("Faculty Count: ").append(faculty).append("\n");
+        if (faculty != null) sb.append("Faculty Count: ").append(faculty).append("\n");
         if (students != null) sb.append("Student Count: ").append(students).append("\n");
-        if (hod      != null) sb.append("Head of Department: ").append(unescape(hod)).append("\n");
+        if (hod != null) sb.append("Head of Department: ").append(unescape(hod)).append("\n");
 
         if (!keyFaculty.isEmpty()) {
             sb.append("Key Faculty: ").append(String.join(", ", keyFaculty)).append("\n");
